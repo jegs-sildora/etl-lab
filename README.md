@@ -1,90 +1,138 @@
-# Lab 1: Data Integration and ETL - Fetching Data from an API
+<div align="center">
 
-## Project Overview
-This project demonstrates a simple ETL (Extract, Transform, Load) pipeline using plain Node.js without any external frameworks or npm packages.
+# ETL Lab — Data Integration and Pipeline Fundamentals
 
-### ETL Stages:
-1. **Extract:** Fetches user data from the [JSONPlaceholder API](https://jsonplaceholder.typicode.com/users) and post data from the [/posts](https://jsonplaceholder.typicode.com/posts) endpoint using the built-in `fetch()` function.
-2. **Transform:**
-   - Flattens nested JSON objects (address, geo, and company).
-   - Cleans data by trimming whitespace and converting fields to lowercase.
-   - Calculates a `postCount` for each user by joining with post data.
-   - Filters out records with invalid emails.
-3. **Load:** Formats the cleaned data as CSV and writes it to `output.csv` using the built-in `fs` module.
+**A zero-dependency Node.js ETL pipeline that extracts API data, transforms it into a clean tabular shape and loads a CSV file.**
 
-## Prerequisites
-- **Node.js 18+**: Required for built-in `fetch` and modern JavaScript features.
+![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
+![CSV](https://img.shields.io/badge/Output-CSV-217346?style=flat-square)
 
-## Usage
-To execute the ETL pipeline, run the following command in your terminal:
+</div>
+
+## Overview
+
+This project demonstrates an **Extract → Transform → Load** workflow using only built-in Node.js modules and the native `fetch()` API. No external frameworks or npm packages are required.
+
+```mermaid
+flowchart LR
+    A[JSONPlaceholder API<br/>/users and /posts] --> B[Extract<br/>native fetch]
+    B --> C[Transform<br/>flatten, clean, join, filter]
+    C --> D[Load<br/>format CSV and write file]
+    D --> E[output.csv]
+```
+
+## Pipeline stages
+
+| Stage | What happens |
+| --- | --- |
+| **Extract** | Fetches users from `jsonplaceholder.typicode.com/users` and posts from `/posts` using `fetch()`. |
+| **Transform** | Flattens nested `address`, `geo` and `company` objects; trims and lowercases text; counts posts per user; converts latitude and longitude to numbers; removes records without `@` in the email. |
+| **Load** | Builds CSV rows and writes `output.csv` with `fs.writeFileSync()`. |
+
+## Requirements
+
+- **Node.js 18+** for built-in `fetch()` and modern JavaScript support.
+
+## Run the pipeline
+
 ```bash
 node etl.js
 ```
 
-## Lab Documentation
-The following PDF contains the full lab requirements, tasks, and completed assessment details.
+The script prints progress to the terminal and writes the cleaned dataset to `output.csv`.
 
-<p>You can <a href="src/docs/ITSAR2_LAB_1.pdf">download the PDF</a> to view it.</p>
----
+### Output columns
 
-## Lab Assessment: ITSAR2 LAB 1
+`output.csv` contains **11 columns**:
 
-**Course:** DATA INTEGRATION AND ETL  
-**Year & Section:** BSIT – 3B
+`id`, `name`, `username`, `email`, `phone`, `city`, `zipcode`, `lat`, `lng`, `company`, `postCount`
+
+## Project structure
+
+```text
+.
+├── etl.js                 # Main ETL script
+├── output.csv             # Generated CSV output
+├── src
+│   ├── docs               # Lab requirements and assessment PDF
+│   └── img                # Terminal and spreadsheet screenshots
+└── README.md
+```
+
+## Error handling and challenges
+
+### Challenge A — Fetching additional data
+Fetches the `/posts` endpoint, counts posts per `userId`, and adds a `postCount` column to each user row. Each user in the JSONPlaceholder dataset has a `postCount` of 10.
+
+### Challenge B — Error handling
+The `main()` function uses a `.catch()` block that prints a friendly error message (`[ERROR] ETL pipeline failed: <message>`) and exits with a non-zero status. If the API is unavailable or returns an error, no CSV is written.
+
+### Challenge C — Conditional filtering
+Adds a Southern Hemisphere filter after building the rows: `const southern = rows.filter(r => r.lat < 0);`. Seven users remain: IDs 1, 2, 3, 5, 6, 8 and 10.
+
+## Lab assessment — ITSAR2 LAB 1
+
+**Course:** Data Integration and ETL  
+**Year and Section:** BSIT – 3B
 
 **Group Members:**
+
 - Curio, Josh Nathan
 - Gilera, Rowena
 - Gromea, Nehje John
 - Guanzon, Jurriel
 - Sildora, Jegrick
 
-### Task 1: Data Inspection
-1. **What fields are nested objects (not plain values)?**
-   - **Answer:** Nested fields: `address` and `company` (note: `address.geo` is nested inside `address`).
-2. **What is the value of `data[0].address.city`?**
-   - **Answer:** Value: `data[0].address.city = Gwenborough`
+<details>
+<summary><strong>Task 1 — Data inspection</strong></summary>
 
-### Task 2: Data Transformation
+1. **Which fields are nested objects?**
+   `address` and `company`, with `address.geo` nested inside `address`.
+2. **What is `data[0].address.city`?**
+   `Gwenborough`.
+
+</details>
+
+<details>
+<summary><strong>Task 2 — Data transformation</strong></summary>
+
 1. **What does `.split(' ')[0]` do to the phone number?**
-   - **Answer:** It keeps the substring before the first space — removes extensions (e.g., `x56442`) or extra text after the main phone number.
-2. **Why do we use `parseFloat()` on `lat` and `lng`?**
-   - **Answer:** To convert latitude/longitude from strings to numeric values for arithmetic, sorting, or filtering.
-3. **The filter step removes records without '@' in the email. How many records passed the filter?**
-   - **Answer:** Records passed filter: 10
+   Keeps the substring before the first space, removing extensions such as `x56442` or trailing text.
+2. **Why use `parseFloat()` on `lat` and `lng`?**
+   Converts latitude and longitude from strings to numeric values for filtering, sorting or arithmetic.
+3. **How many records pass the email filter?**
+   All 10 records.
 
-### Task 3: Data Loading
-1. **How many columns does the CSV have? List them.**
-   - **Answer:** 11 columns — `id`, `name`, `username`, `email`, `phone`, `city`, `zipcode`, `lat`, `lng`, `company`, `postCount`.
+</details>
+
+<details>
+<summary><strong>Task 3 — Data loading</strong></summary>
+
+1. **How many columns does the CSV have?**
+   11 columns: `id`, `name`, `username`, `email`, `phone`, `city`, `zipcode`, `lat`, `lng`, `company`, `postCount`.
 2. **What is the company name of the user with `id = 5`?**
-   - **Answer:** Company (id = 5): `Keebler LLC`
-3. **What does `fs.writeFileSync()` do? What would happen if you used `fs.appendFileSync()` instead?**
-   - **Answer:** `fs.writeFileSync()` synchronously writes the file and overwrites any existing file at that path. Using `fs.appendFileSync()` would append data to the end of the file, causing repeated runs to accumulate rows instead of replacing them.
+   `Keebler LLC`.
+3. **What does `fs.writeFileSync()` do compared with `fs.appendFileSync()`?**
+   `writeFileSync()` writes the file and replaces existing content. `appendFileSync()` appends to the end, so repeated runs would accumulate duplicate rows instead of replacing them.
 
----
+</details>
 
-## Challenge Summaries
+## Visual evidence
 
-### Challenge A: Fetching Additional Data
-- **Implementation:** Fetched `/posts` endpoint, counted posts per `userId`, and added a `postCount` column to each user row.
-- **Result:** Each user in the JSONPlaceholder dataset has a `postCount` of 10.
+### Terminal output
 
-### Challenge B: Error Handling
-- **Implementation:** Added a `.catch()` block to `main()` that prints a friendly error message (`[ERROR] ETL pipeline failed: <message>`) and exits with a non-zero status.
-- **Behavior:** If the API is down or the URL is invalid, the `extract()` call throws an error, no CSV is written, and the failure is logged.
+![Terminal output of the ETL pipeline](src/img/terminal_output.png)
 
-### Challenge C: Conditional Filtering
-- **Implementation:** Added a filter after building the rows: `const southern = rows.filter(r => r.lat < 0);`.
-- **Result:** 7 users remain in the Southern Hemisphere (IDs: 1, 2, 3, 5, 6, 8, 10).
+### Output opened in a spreadsheet
 
----
+![CSV output opened in a spreadsheet](src/img/csv_output.png)
 
-## Visual Evidence
+The full lab brief is available at [`src/docs/ITSAR2_LAB_1.pdf`](src/docs/ITSAR2_LAB_1.pdf).
 
-### Terminal Output
-![Terminal Output](src/img/terminal_output.png)
+## Author
 
-### MS Excel Output (output.csv)
-![MS Excel Output](src/img/csv_output.png)
+**Jegrick A. Sildora** — Full Stack Developer
 
-
+- Portfolio: [jegrick-sildora.netlify.app](https://jegrick-sildora.netlify.app/)
+- GitHub: [github.com/jegs-sildora](https://github.com/jegs-sildora)
